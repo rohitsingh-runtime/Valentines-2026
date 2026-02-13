@@ -11,8 +11,11 @@ export default function CelebrationScene() {
     width: window.innerWidth,
     height: window.innerHeight,
   });
-  const [days, setDays] = useState(0);
-  const [time, setTime] = useState({ days: 0, hours: 0, minutes: 0 });
+  const [totalDays, setTotalDays] = useState(0);
+  const [time, setTime] = useState({ years: 0, months: 0, days: 0, hours: 0, minutes: 0, seconds: 0 });
+
+  // The day I fell in love: January 30, 2019
+  const LOVE_START_DATE = new Date(2019, 0, 30); // Month is 0-indexed
 
   useEffect(() => {
     const handleResize = () => {
@@ -32,22 +35,38 @@ export default function CelebrationScene() {
   }, []);
 
   useEffect(() => {
-    setDays(365);
-    const startDate = new Date();
-    startDate.setFullYear(startDate.getFullYear() - 1);
-
     const updateTimer = () => {
       const now = new Date();
-      const diff = now.getTime() - startDate.getTime();
-      const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-      const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
-      const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
 
-      setTime({ days, hours, minutes });
+      // Calculate total days
+      const diffMs = now.getTime() - LOVE_START_DATE.getTime();
+      const totalD = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+      setTotalDays(totalD);
+
+      // Calculate years, months, days breakdown
+      let years = now.getFullYear() - LOVE_START_DATE.getFullYear();
+      let months = now.getMonth() - LOVE_START_DATE.getMonth();
+      let days = now.getDate() - LOVE_START_DATE.getDate();
+
+      if (days < 0) {
+        months--;
+        const prevMonth = new Date(now.getFullYear(), now.getMonth(), 0);
+        days += prevMonth.getDate();
+      }
+      if (months < 0) {
+        years--;
+        months += 12;
+      }
+
+      const hours = now.getHours();
+      const minutes = now.getMinutes();
+      const seconds = now.getSeconds();
+
+      setTime({ years, months, days, hours, minutes, seconds });
     };
 
     updateTimer();
-    const interval = setInterval(updateTimer, 60000);
+    const interval = setInterval(updateTimer, 1000); // Update every second
     return () => clearInterval(interval);
   }, []);
 
@@ -117,13 +136,16 @@ export default function CelebrationScene() {
               >
                 <div className="space-y-4 text-white">
                   <div className="text-3xl font-bold">
-                    💕 Days I've Loved You: {days}+ ❤️
+                    💕 Days I've Loved You: {totalDays.toLocaleString()}+ ❤️
                   </div>
                   <div className="text-xl text-pink-200">
-                    ⏳ Time Since I Fell For You
+                    ⏳ Time Since I Fell For You (30th Jan 2019)
                   </div>
                   <div className="text-2xl font-mono">
-                    {time.days} days, {time.hours} hours, {time.minutes} minutes
+                    {time.years} years, {time.months} months, {time.days} days
+                  </div>
+                  <div className="text-xl font-mono text-pink-300">
+                    {String(time.hours).padStart(2, '0')}:{String(time.minutes).padStart(2, '0')}:{String(time.seconds).padStart(2, '0')}
                   </div>
                 </div>
               </motion.div>
